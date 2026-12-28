@@ -4,6 +4,7 @@ permissions:
   contents: write
   actions: write
   issues: write
+  pull-requests: write
 
 on:
   schedule:
@@ -43,9 +44,18 @@ jobs:
           ALLOW_BREAKING_UPDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_breaking_update == true }}
         run: bash .github/breaking-updates/scripts/breaking-update-guard.sh check
 
+      - name: Setup Node.js
+        if: steps.breaking_guard.outputs.blocked != 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
       - name: Sync upstream changes
         id: sync
         if: steps.breaking_guard.outputs.blocked != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
         shell: bash
         run: bash .github/scripts/fork-upstream-sync.sh
 
