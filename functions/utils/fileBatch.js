@@ -1,14 +1,15 @@
+import { fileDatabaseOperation } from './database/errors.js';
 import { isFileId } from './fileId.js';
 
 // D1 免费版一次调用最多执行 50 次查询。移动还需要检查目标和写入新记录。
-function batchSize(env, operation) {
+function batchSize(db, env, operation) {
     if (env.SERVER_RUNTIME === 'node') return 100;
     if (operation === 'move') return 6;
-    return env.img_url ? 20 : 10;
+    return db.deleteBatchSize;
 }
 
 export async function resolveBatch(db, env, operation, payload) {
-    const size = batchSize(env, operation);
+    const size = batchSize(db, env, operation);
     if (payload?.folder === undefined) {
         const fileIds = normalizeBatchFileIds(payload?.fileIds, 500, payload?.paged);
         if (!fileIds.length) throw new Error('fileIds is required');
@@ -22,7 +23,7 @@ export async function resolveBatch(db, env, operation, payload) {
     if (!isFileId(folder)) throw new Error('Invalid folder');
     const prefix = folder + '/';
     const cursor = payload.cursor || undefined;
-    const page = await db.list({ prefix, cursor, limit: size });
+    const page = await fileDatabaseOperation('DATABASE_READ', () => db.list({ prefix, cursor, limit: size }));
     const nextCursor = page.cursor || null;
     if ((page.list_complete === false && !nextCursor) || (nextCursor && nextCursor === cursor)) {
         throw new Error('Incomplete folder listing');
