@@ -13,7 +13,8 @@ node_modules
 .kiro/
 .vscode/
 .claude/
-.agents/
+.agents/*
+!.agents/environment.json
 
 # Tencent Cloud EdgeOne
 .env
