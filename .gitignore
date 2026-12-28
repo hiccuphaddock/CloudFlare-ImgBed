@@ -4,7 +4,9 @@ node_modules
 /wrangler.toml
 /.dev.vars
 /deploy/worker/worker-secrets.json
+/deploy/edgeone/dist/
 /frontend-dist/.sanyue-build.json
+/database/runtimeSchema.js
 .DS_Store
 
 *.sqlite
@@ -15,8 +17,3 @@ node_modules
 .claude/
 .agents/*
 !.agents/environment.json
-
-# Tencent Cloud EdgeOne
-.env
-.edgeone/
-.tef_dist/
