@@ -32,7 +32,8 @@ sqlite.exec(await readFile(new URL('../../database/init.sql', import.meta.url), 
 sqlite.exec('DELETE FROM file_summary_state');
 const objects = new Map();
 const env = {
-    img_d1: sqlite,
+    // 只暴露 Worker 的 D1 接口，不继承本地服务的启动和调度策略。
+    img_d1: { prepare: sqlite.prepare.bind(sqlite), applySchemaBatch: sqlite.applySchemaBatch.bind(sqlite) },
     img_r2: {
         async put(id, file) { objects.set(id, await file.arrayBuffer()); },
         async head(id) { return objects.has(id) ? { size: 1, writeHttpMetadata() {} } : null; },
@@ -97,6 +98,11 @@ assert.equal(checkpoint.status, 'ready');
 assert.equal(checkpoint.version, '2.8.3');
 assert.equal(checkpoint.processed, 1);
 entries.clear();
+// The first three batches covered the old file, initial summaries and file status.
+// Polling reports the remaining task before scheduling it in the background.
+const remaining = await (await call(databaseStatus)).json();
+assert.equal(remaining.database.task, 'uploadIPs');
+assert.equal(remaining.database.status, 'pending');
 const details = await (await call(databaseStatus)).json();
 assert.equal(details.database.status, 'ready');
 assert.equal(details.database.type, 'D1');
